@@ -840,7 +840,6 @@ def _pick_session(sessions: list[dict], header: str, show_cwd: bool) -> dict | N
     the user cancels or when no controlling terminal is available.
     """
     import select as _select
-    import shutil
     import termios
     import tty as _tty
 
@@ -857,22 +856,33 @@ def _pick_session(sessions: list[dict], header: str, show_cwd: bool) -> dict | N
 
     n = len(sessions)
     selected = 0
+    top = 0
     name_w = min(max((len(s["name"]) for s in sessions), default=4), 44)
 
     def render(first: bool) -> None:
-        cols = shutil.get_terminal_size((100, 24)).columns
-        lines = [f"\033[1m{header}\033[0m"]
-        for i, s in enumerate(sessions):
+        nonlocal top
+        # Measure the tty itself: stdout is a pipe ($(...) in the shell), so
+        # shutil.get_terminal_size would fall back to a fixed 100x24. A row
+        # wider than the real terminal wraps and breaks the cursor-up redraw.
+        cols, rows = os.get_terminal_size(tty_out.fileno())
+        visible = max(1, min(n, rows - 2))
+        if selected < top:
+            top = selected
+        elif selected >= top + visible:
+            top = selected - visible + 1
+        top = min(top, n - visible)
+        lines = [f"\033[1m{header[: cols - 1]}\033[0m"]
+        for i in range(top, top + visible):
+            s = sessions[i]
             cursor = "›" if i == selected else " "
             row = f"{cursor} {s['agent']:6s}  {s['name']:{name_w}s}  {s['updated']}"
             if show_cwd:
                 row += f"  {s['cwd']}"
             row = row[: cols - 1]
             lines.append(f"\033[7m{row}\033[0m" if i == selected else row)
-        lines.append(
-            "\033[2m  ↑/↓ or j/k move · Enter select "
-            "· q/Esc cancel\033[0m"
-        )
+        position = f" ({selected + 1}/{n})" if visible < n else ""
+        footer = f"  ↑/↓ or j/k move · Enter select · q/Esc cancel{position}"
+        lines.append(f"\033[2m{footer[: cols - 1]}\033[0m")
         if not first:
             tty_out.write(f"\033[{len(lines)}A")
         for line in lines:
