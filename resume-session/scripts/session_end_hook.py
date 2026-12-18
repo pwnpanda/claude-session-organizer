@@ -138,7 +138,9 @@ def main() -> int:
     cwd = data.get("cwd", "") or ""
     summary = extract_first_user_text(transcript_path) if transcript_path else None
 
-    touch_cmd = [sys.executable, str(REGISTRY), "touch", "--session-id", session_id]
+    touch_cmd = [
+        sys.executable, str(REGISTRY), "--agent", "claude", "touch", "--session-id", session_id,
+    ]
     if summary:
         touch_cmd += ["--summary", summary]
     touched = subprocess.run(
@@ -160,7 +162,7 @@ def main() -> int:
     base = slugify(summary) if summary else ""
     name = pick_unique_name(base, session_id)
     register_cmd = [
-        sys.executable, str(REGISTRY), "register", name,
+        sys.executable, str(REGISTRY), "--agent", "claude", "register", name,
         "--session-id", session_id,
         "--cwd", cwd,
         "--auto",

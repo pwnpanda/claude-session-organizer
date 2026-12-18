@@ -38,6 +38,7 @@ def main() -> int:
         [
             sys.executable,
             str(REGISTRY),
+            "--agent", "claude",
             "register",
             name,
             "--session-id", session_id,
