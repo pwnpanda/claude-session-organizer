@@ -129,6 +129,22 @@ USAGE
     return 1
   fi
 
+  # Claude Code looks up a session by its folder, so a deleted folder must
+  # exist again before the session can resume.
+  if [ ! -d "$target_cwd" ]; then
+    local reply
+    printf 'airesume: %s no longer exists. Create an empty folder and resume? [y/N] ' \
+      "$target_cwd" >&2
+    read -r reply
+    case "$reply" in
+    y | Y | yes) mkdir -p "$target_cwd" || return 1 ;;
+    *)
+      echo "airesume: not resumed" >&2
+      return 1
+      ;;
+    esac
+  fi
+
   cd "$target_cwd" || {
     echo "airesume: cannot cd to $target_cwd" >&2
     return 1
