@@ -90,8 +90,11 @@ def _content_to_text(content: object) -> str:
 
 
 def _strip_noise(text: str) -> str:
-    """Drop system-reminder blocks, command tags, and leading slash commands."""
+    """Drop system-reminder blocks, pasted content, command tags, and slash commands."""
     text = re.sub(r"<system-reminder>.*?</system-reminder>", " ", text, flags=re.DOTALL)
+    text = re.sub(
+        r"<pasted_content\b[^>]*>.*?</pasted_content\b[^>]*>", " ", text, flags=re.DOTALL
+    )
     text = re.sub(r"<command-[a-z-]+>[^<]*</command-[a-z-]+>", " ", text)
     text = re.sub(r"<local-command-stdout>.*?</local-command-stdout>", " ", text, flags=re.DOTALL)
     lines = [ln for ln in text.splitlines() if not ln.lstrip().startswith("/")]
